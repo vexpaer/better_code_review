@@ -23,13 +23,14 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Version Control :: Git",
 ]
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/your-name/better-code-review"
-Repository = "https://github.com/your-name/better-code-review"
+Homepage = "https://github.com/vexpaer/better_code_review"
+Repository = "https://github.com/vexpaer/better_code_review"
 
 [project.scripts]
 review = "better_code_review.cli:main"

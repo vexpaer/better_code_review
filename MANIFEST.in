@@ -1,1 +1,2 @@
 recursive-include better_code_review/static *
+include README.zh-CN.md

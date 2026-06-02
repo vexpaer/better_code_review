@@ -1,42 +1,46 @@
 # Better Code Review
 
-Better Code Review is a small local web app for reviewing AI-generated code changes after using tools such as Claude Code CLI, Codex CLI, Cursor, or VS Code Copilot.
+**English** | [简体中文](README.zh-CN.md)
 
-Run `review` inside a project folder. It starts a local server on port `1024`, reads the project's Git working tree, and opens a browser UI where you can inspect each changed file. `Save` stages a file with `git add`; `Rollback` restores the file to `HEAD` or removes an untracked file.
+Better Code Review is a local Git-backed review UI for inspecting AI-generated code changes. It is designed for developers who use tools such as Claude Code CLI, Codex CLI, Cursor, or VS Code Copilot and want a simple review screen before accepting or rolling back changed files.
+
+Run `review` inside a project folder. The command starts a local web server on port `1024`, reads the project's Git working tree, and opens a browser UI that shows every changed file.
 
 ## Features
 
 - Local-only review server at `http://127.0.0.1:1024`
-- Automatic Git initialization for folders that are not Git repositories
-- Automatic baseline commit for repositories without any commits
+- Automatic `git init` for folders that are not Git repositories
+- Automatic baseline commit for repositories without commits
 - Side-by-side diff for changed text files
-- File-level save and rollback actions
-- Bulk save and rollback actions
-- No Python runtime dependencies beyond Git and the standard library
+- Per-file `Save` and `Rollback` actions
+- Bulk `Save all` and `Rollback all` actions
+- No runtime dependencies beyond Python, Git, and the Python standard library
 
-## Install
+## Installation
 
 Requirements:
 
 - Python 3.10+
 - Git
 
-Install from the project folder:
+Recommended install from GitHub:
 
 ```bash
-pip install .
+pipx install git+https://github.com/vexpaer/better_code_review.git
 ```
 
-Recommended global install with pipx:
+If you do not use `pipx`, install with `pip`:
 
 ```bash
-pipx install .
+pip install git+https://github.com/vexpaer/better_code_review.git
 ```
 
-After publishing to GitHub, install with:
+For local development:
 
 ```bash
-pipx install git+https://github.com/your-name/better-code-review.git
+git clone https://github.com/vexpaer/better_code_review.git
+cd better_code_review
+pip install -e .
 ```
 
 ## Usage
@@ -53,7 +57,7 @@ Then open:
 http://127.0.0.1:1024
 ```
 
-Options:
+Common options:
 
 ```bash
 review --port 1025
@@ -65,89 +69,23 @@ review --no-browser
 
 1. Run an AI coding tool in your project.
 2. Run `review`.
-3. Review each changed file in the browser.
-4. Click `Save` to stage accepted files.
-5. Click `Rollback` to discard unwanted files.
+3. Inspect each changed file in the browser.
+4. Click `Save` to stage accepted files with `git add`.
+5. Click `Rollback` to restore unwanted files to `HEAD` or delete untracked files.
 6. Commit the accepted staged files with your normal Git workflow.
 
-If the target folder is not already a Git repository, Better Code Review runs `git init` and creates a baseline commit from the current files. Run `review` before making AI edits in non-Git projects so there is a clean baseline to compare against.
+If the target folder is not already a Git repository, run `review` before making AI edits. Better Code Review will create a clean baseline commit so later changes can be compared safely.
 
 ## Notes
 
-- `Save` does not create a commit. It stages the file so you can commit manually.
-- `Rollback` is destructive for the selected file. It restores tracked files to `HEAD` and deletes selected untracked files.
+- `Save` does not create a commit. It stages the file for your next commit.
+- `Rollback` is destructive for the selected file.
 - The server is intended for local use. Keep the default `127.0.0.1` host unless you understand the security implications.
 
-## 中文说明
+## Development
 
-Better Code Review 是一个本地代码审查工具，用来补齐 Claude Code CLI、Codex CLI 等命令行 AI 编程工具在改完代码后缺少可视化 review 页面的问题。
-
-在项目目录执行 `review` 后，工具会在本机 `1024` 端口启动网页服务，读取当前项目的 Git 改动，并在浏览器中展示每个被修改文件的差异。点击 `Save` 会执行 `git add` 保存为已接受改动；点击 `Rollback` 会把文件恢复到 `HEAD`，未跟踪的新文件会被删除。
-
-### 功能
-
-- 本地网页服务：`http://127.0.0.1:1024`
-- 非 Git 项目会自动执行 `git init`
-- 没有提交记录的项目会自动创建 baseline commit
-- 文本文件双栏 diff
-- 单文件保存和退回
-- 一键保存全部和退回全部
-- 不依赖第三方 Python 包，只需要 Python 和 Git
-
-### 安装
-
-环境要求：
-
-- Python 3.10+
-- Git
-
-在本项目目录安装：
+Run the test suite:
 
 ```bash
-pip install .
+python -m unittest discover -s tests -p "test_*.py" -v
 ```
-
-推荐使用 pipx 全局安装：
-
-```bash
-pipx install .
-```
-
-上传 GitHub 后可使用：
-
-```bash
-pipx install git+https://github.com/your-name/better-code-review.git
-```
-
-### 使用
-
-进入需要 review 的项目目录：
-
-```bash
-review
-```
-
-浏览器访问：
-
-```text
-http://127.0.0.1:1024
-```
-
-常用参数：
-
-```bash
-review --port 1025
-review --repo /path/to/project
-review --no-browser
-```
-
-### 推荐流程
-
-1. 在项目中使用 AI 编程工具修改代码。
-2. 执行 `review`。
-3. 在网页中逐个检查文件差异。
-4. 对满意的文件点击 `Save`，文件会被暂存。
-5. 对不满意的文件点击 `Rollback`，文件会被恢复或删除。
-6. 最后用正常 Git 流程提交已暂存的代码。
-
-如果目标目录还不是 Git 项目，请先运行一次 `review` 创建干净基线，再让 AI 修改代码。否则工具无法知道 AI 修改前的原始内容。
