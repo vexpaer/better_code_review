@@ -362,6 +362,16 @@
         white-space: pre;
       }
 
+      :root[data-code-wrap="on"] .file-review {
+        min-width: 0;
+      }
+
+      :root[data-code-wrap="on"] .line-code {
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
       .code-line.insert .line-code,
       .block-pane.updated .code-line.changed .line-code {
         background: var(--green-bg);
@@ -712,6 +722,7 @@
         theme: "light",
         reviewLayout: "inline",
         sidebarWidth: 28,
+        codeWrap: false,
       };
 
       const state = {
@@ -1173,10 +1184,10 @@
         for (const block of blocks) {
           const segment = document.createElement("span");
           segment.className = `overview-segment ${overviewType(block)}`;
-          const start = Math.max(1, block.newStart || block.oldStart || 1);
+          const start = overviewStartLine(block);
           const count = Math.max(block.newCount || 0, block.oldCount || 0, 1);
           const top = ((start - 1) / total) * 100;
-          const height = Math.max(2, (count / total) * 100);
+          const height = Math.max(0.1, (count / total) * 100);
           segment.style.top = `${Math.min(98, top)}%`;
           segment.style.height = `${Math.min(100 - top, height)}%`;
           segment.title = `${block.type}: ${count} line${count === 1 ? "" : "s"}`;
@@ -1203,6 +1214,7 @@
           return;
         }
 
+        // The overview rail is the visible diff viewport compressed to show the whole file.
         const height = Math.max(72, nodes.diffShell.clientHeight - 32);
         rail.style.height = `${height}px`;
         rail.style.transform = `translate(${nodes.diffShell.scrollLeft}px, ${nodes.diffShell.scrollTop}px)`;
@@ -1213,6 +1225,13 @@
           return "replace";
         }
         return block.newCount > 0 ? "insert" : "delete";
+      }
+
+      function overviewStartLine(block) {
+        if (block.newCount > 0) {
+          return Math.max(1, block.newStart || block.oldStart || 1);
+        }
+        return Math.max(1, block.oldStart || block.newStart || 1);
       }
 
       function totalLineCount(rows) {
@@ -1261,6 +1280,18 @@
           )
         );
 
+        const wrapRow = settingRow(
+          "Code wrapping",
+          segmentedControl(
+            [
+              { label: "One line", value: false },
+              { label: "Wrap", value: true },
+            ],
+            state.settings.codeWrap,
+            (value) => updateSetting("codeWrap", value)
+          )
+        );
+
         const sidebarRow = settingRow(
           "Sidebar width",
           rangeControl(
@@ -1288,7 +1319,7 @@
         });
         actions.append(backButton);
 
-        page.append(title, themeRow, layoutRow, sidebarRow, actions);
+        page.append(title, themeRow, layoutRow, wrapRow, sidebarRow, actions);
         nodes.diffShell.append(page);
       }
 
@@ -1345,7 +1376,13 @@
         state.settings = { ...state.settings, [key]: value };
         saveSettings();
         applySettings();
-        renderSettings();
+        if (state.activeView === "settings") {
+          renderSettings();
+        } else if (key === "reviewLayout" && state.currentReview) {
+          renderDiff(state.currentReview);
+        } else {
+          scheduleChangeOverviewSync();
+        }
       }
 
       function renderEmpty() {
@@ -1451,6 +1488,7 @@
             theme: parsed.theme === "dark" ? "dark" : "light",
             reviewLayout: layout,
             sidebarWidth: Number.isFinite(sidebarWidth) ? Math.min(45, Math.max(18, sidebarWidth)) : 28,
+            codeWrap: parsed.codeWrap === true,
           };
         } catch {
           return { ...DEFAULT_SETTINGS };
@@ -1463,7 +1501,12 @@
 
       function applySettings() {
         document.documentElement.dataset.theme = state.settings.theme;
+        document.documentElement.dataset.codeWrap = state.settings.codeWrap ? "on" : "off";
         document.documentElement.style.setProperty("--sidebar-width", `${state.settings.sidebarWidth}%`);
+      }
+
+      function toggleCodeWrap() {
+        updateSetting("codeWrap", !state.settings.codeWrap);
       }
 
       nodes.refreshButton.addEventListener("click", () => loadStatus(state.selectedPath).catch(showError));
@@ -1474,6 +1517,12 @@
       nodes.acceptAllButton.addEventListener("click", () => mutate("/api/accept-all").catch(showError));
       nodes.diffShell.addEventListener("scroll", scheduleChangeOverviewSync);
       window.addEventListener("resize", scheduleChangeOverviewSync);
+      window.addEventListener("keydown", (event) => {
+        if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "z") {
+          event.preventDefault();
+          toggleCodeWrap();
+        }
+      });
       nodes.discardAllButton.addEventListener("click", () => {
         if (confirm("Rollback all changed files?")) {
           mutate("/api/discard-all").catch(showError);

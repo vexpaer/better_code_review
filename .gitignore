@@ -10,5 +10,6 @@ dist/
 venv/
 htmlcov/
 .coverage
+tests/
 .DS_Store
 note.md

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import shutil
 import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -193,10 +194,55 @@ class GitRepo:
     def discard_file(self, path: str) -> None:
         clean_path = self._clean_relative_path(path)
         change = self._find_change(clean_path)
+        if change and change.state == "pending":
+            self._discard_pending_file(clean_path, change)
+            return
+
+        self._discard_file_to_head(clean_path, change)
+
+    def discard_block(self, path: str, block_id: int) -> None:
+        clean_path = self._clean_relative_path(path)
+        patch = self._patch_for_block(clean_path, block_id)
+        self._git_apply(patch, ["--reverse", "--unidiff-zero"])
+
+    def accept_all(self) -> None:
+        self._git(["add", "-A"], check=True)
+
+    def discard_all(self) -> None:
+        for change in self.list_changes():
+            self._discard_file_to_head(change.path, change)
+
+    def status_payload(self) -> dict[str, Any]:
+        changes = self.list_changes()
+        return {
+            "repo": str(self.root),
+            "files": self.list_project_files(changes),
+            "changes": [change.to_dict() for change in changes],
+            "pendingCount": sum(1 for change in changes if change.state == "pending"),
+            "acceptedCount": sum(1 for change in changes if change.state == "accepted"),
+        }
+
+    def _discard_pending_file(self, clean_path: str, change: Change) -> None:
+        if change.kind == "untracked":
+            self._git(["restore", "--staged", "--", clean_path], check=False)
+            self._remove_worktree_path(clean_path)
+            return
+
+        restored = self._git(["restore", "--worktree", "--", clean_path], check=False)
+        if restored.returncode == 0:
+            return
+
+        if self._exists_in_index(clean_path):
+            self._git(["checkout-index", "-f", "--", clean_path], check=True)
+            return
+
+        self._remove_worktree_path(clean_path)
+
+    def _discard_file_to_head(self, clean_path: str, change: Change | None = None) -> None:
         if change and change.old_path and self._exists_in_head(change.old_path):
             self._git(["restore", "--staged", "--worktree", "--", change.old_path], check=False)
             self._git(["restore", "--staged", "--", clean_path], check=False)
-            self._git(["clean", "-f", "--", clean_path], check=True)
+            self._remove_worktree_path(clean_path)
             return
 
         if self._exists_in_head(clean_path):
@@ -211,29 +257,20 @@ class GitRepo:
 
         self._git(["restore", "--staged", "--", clean_path], check=False)
         self._git(["rm", "--cached", "--ignore-unmatch", "--", clean_path], check=False)
-        self._git(["clean", "-f", "--", clean_path], check=True)
+        self._remove_worktree_path(clean_path)
 
-    def discard_block(self, path: str, block_id: int) -> None:
-        clean_path = self._clean_relative_path(path)
-        patch = self._patch_for_block(clean_path, block_id)
-        self._git_apply(patch, ["--reverse", "--unidiff-zero"])
+    def _remove_worktree_path(self, path: str) -> None:
+        self._git(["clean", "-fd", "--", path], check=False)
+        target = (self.root / path).resolve()
+        try:
+            target.relative_to(self.root)
+        except ValueError as exc:
+            raise GitError(f"File is outside the repository: {path}") from exc
 
-    def accept_all(self) -> None:
-        self._git(["add", "-A"], check=True)
-
-    def discard_all(self) -> None:
-        for change in self.list_changes():
-            self.discard_file(change.path)
-
-    def status_payload(self) -> dict[str, Any]:
-        changes = self.list_changes()
-        return {
-            "repo": str(self.root),
-            "files": self.list_project_files(changes),
-            "changes": [change.to_dict() for change in changes],
-            "pendingCount": sum(1 for change in changes if change.state == "pending"),
-            "acceptedCount": sum(1 for change in changes if change.state == "accepted"),
-        }
+        if target.is_symlink() or target.is_file():
+            target.unlink()
+        elif target.is_dir():
+            shutil.rmtree(target)
 
     def _git(
         self,
@@ -255,22 +292,20 @@ class GitRepo:
     def _git_apply(self, patch: str, args: list[str]) -> None:
         completed = subprocess.run(
             ["git", "-C", str(self.root), "apply", *args, "-"],
-            input=patch,
+            input=patch.encode("utf-8"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
         )
         if completed.returncode != 0:
-            message = completed.stderr.strip() or completed.stdout.strip()
+            message = completed.stderr.decode("utf-8", errors="replace").strip()
+            message = message or completed.stdout.decode("utf-8", errors="replace").strip()
             raise GitError(message or "git apply failed")
 
     def _clean_relative_path(self, path: str) -> str:
         if not path:
             raise GitError("Missing file path")
         raw = Path(path.replace("\\", "/"))
-        if raw.is_absolute() or ".." in raw.parts:
+        if raw.as_posix() == "." or raw.is_absolute() or ".." in raw.parts:
             raise GitError(f"Unsafe file path: {path}")
 
         candidate = (self.root / raw).resolve()
