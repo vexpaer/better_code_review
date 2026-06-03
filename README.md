@@ -2,26 +2,26 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Better Code Review is a local Git-backed review UI for inspecting AI-generated code changes. It is designed for developers who use tools such as Claude Code CLI, Codex CLI, Cursor, or VS Code Copilot and want a simple review screen before accepting or rolling back changed files.
+Better Code Review is a local snapshot-backed review UI for inspecting AI-generated code changes. It is designed for developers who use tools such as Claude Code CLI, Codex CLI, Cursor, or VS Code Copilot and want a simple review screen before accepting or rolling back changed files.
 
-Run `review` inside a project folder. The command starts a local web server on port `1024`, reads the project's Git working tree, and opens a browser UI that shows every changed file.
+Run `review` inside a project folder before making AI edits. The command starts a local web server on port `1024`, captures a one-run in-memory snapshot of the current files, and opens a browser UI that shows changes made after the server starts.
 
 ## Features
 
 - Local-only review server at `http://127.0.0.1:1024`
-- Automatic `git init` for folders that are not Git repositories
-- Automatic baseline commit for repositories without commits
+- No Git commands, no staging area changes, and no hidden review state written to the project
+- One-run in-memory baseline captured at startup
+- Large binary files over 5 MB are tracked by name and metadata only, not copied into memory
 - Side-by-side diff for changed text files
 - Per-file `Save` and `Rollback` actions
 - Bulk `Save all` and `Rollback all` actions
-- No runtime dependencies beyond Python, Git, and the Python standard library
+- No runtime dependencies beyond Python and the Python standard library
 
 ## Installation
 
 Requirements:
 
 - Python 3.10+
-- Git
 
 Recommended install from GitHub:
 
@@ -67,18 +67,18 @@ review --no-browser
 
 ## Workflow
 
-1. Run an AI coding tool in your project.
-2. Run `review`.
+1. Run `review` in your project.
+2. Run an AI coding tool while the review server is still open.
 3. Inspect each changed file in the browser.
-4. Click `Save` to stage accepted files with `git add`.
-5. Click `Rollback` to restore unwanted files to `HEAD` or delete untracked files.
-6. Commit the accepted staged files with your normal Git workflow.
+4. Click `Save` to mark accepted files or blocks in the current review session.
+5. Click `Rollback` to restore unwanted files or blocks to the session snapshot.
+6. Close the review server when done. Closing the server forgets the temporary snapshot, so the current files on disk are treated as saved on the next run.
 
-If the target folder is not already a Git repository, run `review` before making AI edits. Better Code Review will create a clean baseline commit so later changes can be compared safely.
+Each `review` run starts from zero with a fresh in-memory snapshot. It does not remember accepted or rejected files from previous runs.
 
 ## Notes
 
-- `Save` does not create a commit. It stages the file for your next commit.
+- `Save` does not create a commit or run `git add`. It only updates the current review session's accepted snapshot.
 - `Rollback` is destructive for the selected file.
 - The server is intended for local use. Keep the default `127.0.0.1` host unless you understand the security implications.
 

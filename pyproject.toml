@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "better-code-review"
 version = "0.1.0"
-description = "A local Git-backed review UI for AI-generated code changes."
+description = "A local snapshot-backed review UI for AI-generated code changes."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
   { name = "Better Code Review Contributors" }
 ]
-keywords = ["code-review", "git", "claude-code", "codex", "ai"]
+keywords = ["code-review", "snapshot", "claude-code", "codex", "ai"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -24,7 +24,7 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "Topic :: Software Development :: Version Control :: Git",
+  "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = []
 

@@ -5,14 +5,14 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from .git_review import GitError, prepare_repository
+from .snapshot_review import ReviewError, prepare_repository
 from .server import serve
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="review",
-        description="Open a local review UI for Git working tree changes.",
+        description="Open a local review UI for project file changes.",
     )
     parser.add_argument(
         "--repo",
@@ -35,12 +35,13 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         repo = prepare_repository(Path(args.repo))
-    except (GitError, FileNotFoundError) as exc:
+    except (ReviewError, FileNotFoundError) as exc:
         print(f"review: {exc}", file=sys.stderr)
         return 1
 
     url = f"http://{args.host}:{args.port}/"
     print(f"Reviewing: {repo.root}")
+    print("Session: temporary in-memory snapshot")
     print(f"Server: {url}")
     print("Press Ctrl+C to stop.")
 

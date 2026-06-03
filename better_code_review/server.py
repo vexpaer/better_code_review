@@ -2,17 +2,18 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from .git_review import GitError, GitRepo
+from .snapshot_review import ReviewError, ReviewRepo
 
 
 class ReviewHTTPServer(ThreadingHTTPServer):
-    def __init__(self, server_address: tuple[str, int], repo: GitRepo):
+    def __init__(self, server_address: tuple[str, int], repo: ReviewRepo):
         super().__init__(server_address, ReviewRequestHandler)
         self.repo = repo
 
@@ -34,7 +35,7 @@ class ReviewRequestHandler(BaseHTTPRequestHandler):
                 path = query.get("path", [""])[0]
                 self._send_json(self.server.repo.get_file_review(path))
                 return
-        except (GitError, TypeError, ValueError) as exc:
+        except (ReviewError, TypeError, ValueError) as exc:
             self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
             return
 
@@ -71,7 +72,11 @@ class ReviewRequestHandler(BaseHTTPRequestHandler):
                 self.server.repo.discard_all()
                 self._send_json(self.server.repo.status_payload())
                 return
-        except (GitError, TypeError, ValueError) as exc:
+            if parsed.path == "/api/shutdown":
+                self._send_json({"ok": True})
+                self._shutdown_server()
+                return
+        except (ReviewError, TypeError, ValueError) as exc:
             self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
             return
 
@@ -119,8 +124,12 @@ class ReviewRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _shutdown_server(self) -> None:
+        thread = threading.Thread(target=self.server.shutdown, daemon=True)
+        thread.start()
 
-def serve(repo: GitRepo, host: str, port: int) -> None:
+
+def serve(repo: ReviewRepo, host: str, port: int) -> None:
     server = ReviewHTTPServer((host, port), repo)
     try:
         server.serve_forever()
