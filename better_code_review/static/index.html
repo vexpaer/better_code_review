@@ -23,6 +23,41 @@
         --amber-bg: #fff2cc;
         --code-bg: #fbfcfe;
         --sidebar: #eef2f5;
+        --button-bg: #ffffff;
+        --button-hover-bg: #f4f7fb;
+        --active-bg: #edf4ff;
+        --metric-bg: rgba(255, 255, 255, 0.72);
+        --diff-line: #edf0f4;
+        --gutter-bg: #edf1f5;
+        --gap-bg: #f1f4f7;
+        --sidebar-width: 28%;
+      }
+
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #101214;
+        --panel: #191d21;
+        --text: #e6eaef;
+        --muted: #98a3af;
+        --line: #2b3239;
+        --line-strong: #46515d;
+        --blue: #70a5ff;
+        --blue-ink: #cfe0ff;
+        --green: #62d6a5;
+        --green-bg: #14382c;
+        --red: #ff8d84;
+        --red-bg: #3a1c1b;
+        --amber: #f0c36a;
+        --amber-bg: #382d15;
+        --code-bg: #0d1013;
+        --sidebar: #15191d;
+        --button-bg: #20252b;
+        --button-hover-bg: #262d34;
+        --active-bg: #182a42;
+        --metric-bg: rgba(255, 255, 255, 0.05);
+        --diff-line: #222830;
+        --gutter-bg: #1b2026;
+        --gap-bg: #171b20;
       }
 
       * {
@@ -41,7 +76,7 @@
       button {
         border: 1px solid var(--line-strong);
         border-radius: 6px;
-        background: #ffffff;
+        background: var(--button-bg);
         color: var(--text);
         cursor: pointer;
         font: inherit;
@@ -51,6 +86,7 @@
 
       button:hover {
         border-color: var(--blue);
+        background: var(--button-hover-bg);
       }
 
       button:disabled {
@@ -60,7 +96,7 @@
 
       .app {
         display: grid;
-        grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+        grid-template-columns: minmax(220px, var(--sidebar-width)) minmax(0, 1fr);
         min-height: 100vh;
       }
 
@@ -103,7 +139,7 @@
       .metric {
         border: 1px solid var(--line);
         border-radius: 6px;
-        background: rgba(255, 255, 255, 0.72);
+        background: var(--metric-bg);
         padding: 8px;
       }
 
@@ -124,48 +160,80 @@
         padding: 8px;
       }
 
-      .file-button {
+      .tree-row {
         display: grid;
         width: 100%;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px;
+        grid-template-columns: 16px minmax(0, 1fr) auto;
+        gap: 6px;
         align-items: center;
-        min-height: 48px;
-        margin-bottom: 6px;
-        padding: 8px;
+        min-height: 30px;
+        margin: 0;
+        border-color: transparent;
+        background: transparent;
+        padding: 2px 8px 2px calc(8px + (var(--depth) * 14px));
         text-align: left;
       }
 
-      .file-button.active {
-        border-color: var(--blue);
-        background: #edf4ff;
+      .tree-row:hover {
+        border-color: var(--line);
       }
 
-      .file-path {
-        min-width: 0;
-        overflow-wrap: anywhere;
+      .tree-row.active {
+        border-color: var(--blue);
+        background: var(--active-bg);
+      }
+
+      .tree-row.folder {
+        font-weight: 600;
+      }
+
+      .tree-icon {
+        color: var(--muted);
         font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
         font-size: 12px;
-        line-height: 1.35;
+        text-align: center;
       }
 
-      .badge {
-        align-self: start;
-        border-radius: 999px;
-        padding: 2px 7px;
-        font-size: 11px;
-        line-height: 18px;
+      .tree-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
+        font-size: 13px;
       }
 
-      .badge.pending {
+      .tree-row.file .tree-name {
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+      }
+
+      .review-mark,
+      .folder-count {
+        min-width: 22px;
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+      }
+
+      .review-mark.pending,
+      .folder-count {
         background: var(--amber-bg);
         color: var(--amber);
       }
 
-      .badge.accepted {
+      .review-mark.accepted {
         background: var(--green-bg);
         color: var(--green);
+      }
+
+      .tree-empty {
+        color: var(--muted);
+        padding: 12px 8px;
+        font-size: 13px;
       }
 
       .main {
@@ -217,13 +285,24 @@
         color: #ffffff;
       }
 
+      .primary:hover {
+        background: var(--green);
+      }
+
       .danger {
         border-color: var(--red);
-        background: #ffffff;
+        background: var(--button-bg);
         color: var(--red);
       }
 
+      .active-tool {
+        border-color: var(--blue);
+        background: var(--active-bg);
+        color: var(--blue-ink);
+      }
+
       .diff-shell {
+        position: relative;
         min-height: 0;
         overflow: auto;
         background: var(--code-bg);
@@ -247,6 +326,145 @@
         color: var(--muted);
       }
 
+      .file-review {
+        position: relative;
+        min-width: 760px;
+        min-height: 100%;
+        padding: 8px 40px 24px 0;
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .code-line {
+        display: grid;
+        grid-template-columns: 56px 24px minmax(0, 1fr);
+        min-height: 21px;
+        border-bottom: 1px solid var(--diff-line);
+      }
+
+      .code-line .gutter {
+        width: auto;
+      }
+
+      .line-prefix {
+        background: var(--gutter-bg);
+        color: var(--muted);
+        padding: 1px 6px;
+        text-align: center;
+        user-select: none;
+      }
+
+      .line-code {
+        min-width: 0;
+        padding: 1px 10px;
+        overflow: auto hidden;
+        white-space: pre;
+      }
+
+      .code-line.insert .line-code,
+      .block-pane.updated .code-line.changed .line-code {
+        background: var(--green-bg);
+      }
+
+      .code-line.delete .line-code,
+      .block-pane.original .code-line.changed .line-code {
+        background: var(--red-bg);
+      }
+
+      .change-block {
+        position: relative;
+        border-top: 1px solid var(--line-strong);
+        border-bottom: 1px solid var(--line-strong);
+        background: var(--panel);
+      }
+
+      .block-actions {
+        position: sticky;
+        right: 32px;
+        bottom: 8px;
+        z-index: 2;
+        display: flex;
+        width: max-content;
+        gap: 8px;
+        margin: 6px 32px 8px auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        padding: 6px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      }
+
+      .block-actions button {
+        min-height: 28px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      .block-compare {
+        display: grid;
+        gap: 8px;
+        padding: 8px;
+      }
+
+      .block-compare.side-by-side {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .block-pane {
+        min-width: 0;
+        border: 1px solid var(--line);
+        background: var(--code-bg);
+      }
+
+      .block-pane-title {
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 10px;
+      }
+
+      .block-empty {
+        color: var(--muted);
+        padding: 8px 10px;
+      }
+
+      .change-overview {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 6px;
+        height: calc(100% - 32px);
+        min-height: 72px;
+        border-radius: 999px;
+        background: var(--line);
+        box-shadow: 0 0 0 1px var(--code-bg);
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .overview-segment {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        min-height: 3px;
+        border-radius: 999px;
+      }
+
+      .overview-segment.insert {
+        background: var(--green);
+      }
+
+      .overview-segment.delete {
+        background: var(--red);
+      }
+
+      .overview-segment.replace {
+        background: linear-gradient(to bottom, var(--red) 0 50%, var(--green) 50% 100%);
+      }
+
       table.diff {
         width: 100%;
         min-width: 760px;
@@ -257,14 +475,14 @@
       }
 
       .diff td {
-        border-bottom: 1px solid #edf0f4;
+        border-bottom: 1px solid var(--diff-line);
         vertical-align: top;
       }
 
       .gutter {
         width: 56px;
-        background: #edf1f5;
-        color: #7a8490;
+        background: var(--gutter-bg);
+        color: var(--muted);
         padding: 1px 8px;
         text-align: right;
         user-select: none;
@@ -290,13 +508,140 @@
 
       .left-gap,
       .right-gap {
-        background: #f1f4f7;
+        background: var(--gap-bg);
       }
 
-      @media (max-width: 820px) {
+      .diff-vertical {
+        display: grid;
+        min-width: 760px;
+        gap: 12px;
+        padding: 12px;
+      }
+
+      .diff-pane {
+        border: 1px solid var(--line);
+        background: var(--panel);
+      }
+
+      .diff-pane-title {
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 8px 10px;
+        text-transform: uppercase;
+      }
+
+      .diff-pane-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .diff-pane-table td {
+        border-bottom: 1px solid var(--diff-line);
+        vertical-align: top;
+      }
+
+      .pane-code {
+        padding: 1px 10px;
+        white-space: pre;
+      }
+
+      .diff-pane-table .delete .pane-code {
+        background: var(--red-bg);
+      }
+
+      .diff-pane-table .insert .pane-code {
+        background: var(--green-bg);
+      }
+
+      .settings-page {
+        max-width: 760px;
+        padding: 24px;
+      }
+
+      .settings-page h2 {
+        margin: 0 0 18px;
+        font-size: 22px;
+        line-height: 1.25;
+      }
+
+      .setting-row {
+        display: grid;
+        grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+        gap: 16px;
+        align-items: center;
+        border-top: 1px solid var(--line);
+        padding: 16px 0;
+      }
+
+      .setting-label {
+        font-weight: 700;
+      }
+
+      .segmented {
+        display: inline-flex;
+        max-width: 100%;
+      }
+
+      .segmented button {
+        border-radius: 0;
+        min-width: 116px;
+      }
+
+      .segmented button:first-child {
+        border-radius: 6px 0 0 6px;
+      }
+
+      .segmented button:last-child {
+        border-radius: 0 6px 6px 0;
+      }
+
+      .segmented button + button {
+        margin-left: -1px;
+      }
+
+      .segmented .selected {
+        border-color: var(--blue);
+        background: var(--blue);
+        color: #ffffff;
+      }
+
+      .range-control {
+        display: grid;
+        grid-template-columns: minmax(160px, 1fr) 52px;
+        gap: 12px;
+        align-items: center;
+        max-width: 360px;
+      }
+
+      .range-control input {
+        width: 100%;
+      }
+
+      .range-value {
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .settings-actions {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+
+      @media (max-width: 920px) {
         .app {
           grid-template-columns: 1fr;
           grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        .file-review {
+          min-width: 680px;
         }
 
         .sidebar {
@@ -306,15 +651,8 @@
         }
 
         .file-list {
-          display: flex;
-          gap: 8px;
-          overflow-x: auto;
+          max-height: 36vh;
           padding: 8px 12px;
-        }
-
-        .file-button {
-          min-width: 220px;
-          margin-bottom: 0;
         }
 
         .toolbar {
@@ -323,6 +661,11 @@
 
         .actions {
           justify-content: flex-start;
+        }
+
+        .setting-row {
+          grid-template-columns: 1fr;
+          gap: 8px;
         }
       }
     </style>
@@ -349,7 +692,9 @@
           </div>
           <div class="actions">
             <button id="refreshButton" type="button">Refresh</button>
+            <button id="settingsButton" type="button">Settings</button>
             <button id="acceptButton" class="primary" type="button" disabled>Save</button>
+            <button id="acceptNextButton" class="primary" type="button" disabled>Save &amp; Review Next</button>
             <button id="discardButton" class="danger" type="button" disabled>Rollback</button>
             <button id="acceptAllButton" type="button">Save all</button>
             <button id="discardAllButton" class="danger" type="button">Rollback all</button>
@@ -362,9 +707,21 @@
     </div>
 
     <script>
+      const SETTINGS_KEY = "better-code-review.settings";
+      const DEFAULT_SETTINGS = {
+        theme: "light",
+        reviewLayout: "inline",
+        sidebarWidth: 28,
+      };
+
       const state = {
         changes: [],
+        files: [],
         selectedPath: "",
+        currentReview: null,
+        activeView: "review",
+        expandedDirs: new Set(),
+        settings: loadSettings(),
       };
 
       const nodes = {
@@ -376,11 +733,17 @@
         currentMeta: document.getElementById("currentMeta"),
         diffShell: document.getElementById("diffShell"),
         refreshButton: document.getElementById("refreshButton"),
+        settingsButton: document.getElementById("settingsButton"),
         acceptButton: document.getElementById("acceptButton"),
+        acceptNextButton: document.getElementById("acceptNextButton"),
         discardButton: document.getElementById("discardButton"),
         acceptAllButton: document.getElementById("acceptAllButton"),
         discardAllButton: document.getElementById("discardAllButton"),
       };
+
+      let overviewSyncFrame = 0;
+
+      applySettings();
 
       async function api(path, options = {}) {
         const response = await fetch(path, {
@@ -396,48 +759,223 @@
 
       async function loadStatus(preferredPath = "") {
         const payload = await api("/api/status");
-        state.changes = payload.changes;
+        state.changes = payload.changes || [];
+        state.files = payload.files || state.changes.map((change) => change.path);
         nodes.repo.textContent = payload.repo;
         nodes.pendingCount.textContent = String(payload.pendingCount);
         nodes.acceptedCount.textContent = String(payload.acceptedCount);
-        renderFileList();
 
-        const hasPreferred = preferredPath && state.changes.some((change) => change.path === preferredPath);
+        syncExpandedDirs(preferredPath || state.selectedPath);
+        renderProjectTree();
+
+        if (state.activeView === "settings") {
+          renderSettings();
+          return;
+        }
+
+        const hasPreferred = preferredPath && state.files.includes(preferredPath);
         const firstPending = state.changes.find((change) => change.state === "pending");
-        const nextPath = hasPreferred ? preferredPath : firstPending?.path || state.changes[0]?.path || "";
+        const nextPath = hasPreferred ? preferredPath : firstPending?.path || state.changes[0]?.path || state.files[0] || "";
         if (nextPath) {
           await selectFile(nextPath);
         } else {
           state.selectedPath = "";
+          state.currentReview = null;
           renderEmpty();
         }
       }
 
-      function renderFileList() {
+      function renderProjectTree() {
         nodes.fileList.innerHTML = "";
-        for (const change of state.changes) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "file-button" + (change.path === state.selectedPath ? " active" : "");
-          button.addEventListener("click", () => selectFile(change.path));
+        if (state.files.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "tree-empty";
+          empty.textContent = "No project files.";
+          nodes.fileList.append(empty);
+          return;
+        }
 
-          const path = document.createElement("span");
-          path.className = "file-path";
-          path.textContent = change.path;
+        const tree = buildProjectTree();
+        renderTreeChildren(sortTreeChildren(tree.children), nodes.fileList, 0);
+      }
 
-          const badge = document.createElement("span");
-          badge.className = "badge " + change.state;
-          badge.textContent = change.state === "pending" ? change.kind : "saved";
+      function buildProjectTree() {
+        const changeMap = new Map(state.changes.map((change) => [change.path, change]));
+        const root = folderNode("", "");
 
-          button.append(path, badge);
-          nodes.fileList.append(button);
+        for (const rawPath of state.files) {
+          const cleanPath = String(rawPath).replace(/\\/g, "/");
+          const parts = cleanPath.split("/").filter(Boolean);
+          if (parts.length === 0) {
+            continue;
+          }
+
+          let parent = root;
+          let currentPath = "";
+          for (let index = 0; index < parts.length; index += 1) {
+            const name = parts[index];
+            currentPath = currentPath ? `${currentPath}/${name}` : name;
+            const isFile = index === parts.length - 1;
+
+            if (isFile) {
+              const existing = parent.children.get(name);
+              const file = existing && existing.type === "file" ? existing : fileNode(name, currentPath);
+              file.path = currentPath;
+              file.change = changeMap.get(currentPath) || null;
+              parent.children.set(name, file);
+              continue;
+            }
+
+            const existing = parent.children.get(name);
+            const folder = existing && existing.type === "folder" ? existing : folderNode(name, currentPath);
+            parent.children.set(name, folder);
+            parent = folder;
+          }
+        }
+
+        computeTreeCounts(root);
+        return root;
+      }
+
+      function folderNode(name, path) {
+        return {
+          type: "folder",
+          name,
+          path,
+          children: new Map(),
+          pendingCount: 0,
+          changedCount: 0,
+        };
+      }
+
+      function fileNode(name, path) {
+        return {
+          type: "file",
+          name,
+          path,
+          change: null,
+          pendingCount: 0,
+          changedCount: 0,
+        };
+      }
+
+      function computeTreeCounts(node) {
+        if (node.type === "file") {
+          node.pendingCount = node.change && node.change.state === "pending" ? 1 : 0;
+          node.changedCount = node.change ? 1 : 0;
+          return { pendingCount: node.pendingCount, changedCount: node.changedCount };
+        }
+
+        let pendingCount = 0;
+        let changedCount = 0;
+        for (const child of node.children.values()) {
+          const counts = computeTreeCounts(child);
+          pendingCount += counts.pendingCount;
+          changedCount += counts.changedCount;
+        }
+        node.pendingCount = pendingCount;
+        node.changedCount = changedCount;
+        return { pendingCount, changedCount };
+      }
+
+      function sortTreeChildren(children) {
+        return Array.from(children.values()).sort((left, right) => {
+          if (left.type !== right.type) {
+            return left.type === "folder" ? -1 : 1;
+          }
+          return left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
+        });
+      }
+
+      function renderTreeChildren(children, parent, depth) {
+        for (const child of children) {
+          if (child.type === "folder") {
+            renderFolderNode(child, parent, depth);
+          } else {
+            renderFileNode(child, parent, depth);
+          }
         }
       }
 
+      function renderFolderNode(folder, parent, depth) {
+        const isExpanded = state.expandedDirs.has(folder.path);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tree-row folder";
+        button.style.setProperty("--depth", String(depth));
+        button.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+        button.addEventListener("click", () => {
+          if (isExpanded) {
+            state.expandedDirs.delete(folder.path);
+          } else {
+            state.expandedDirs.add(folder.path);
+          }
+          renderProjectTree();
+        });
+
+        const icon = document.createElement("span");
+        icon.className = "tree-icon";
+        icon.textContent = isExpanded ? "v" : ">";
+
+        const name = document.createElement("span");
+        name.className = "tree-name";
+        name.textContent = folder.name;
+
+        const count = document.createElement("span");
+        if (folder.pendingCount > 0) {
+          count.className = "folder-count";
+          count.textContent = String(folder.pendingCount);
+        }
+
+        button.append(icon, name, count);
+        parent.append(button);
+
+        if (isExpanded) {
+          renderTreeChildren(sortTreeChildren(folder.children), parent, depth + 1);
+        }
+      }
+
+      function renderFileNode(file, parent, depth) {
+        const change = file.change;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = [
+          "tree-row",
+          "file",
+          file.path === state.selectedPath && state.activeView === "review" ? "active" : "",
+          change ? change.state : "",
+        ].filter(Boolean).join(" ");
+        button.style.setProperty("--depth", String(depth));
+        button.title = file.path;
+        button.addEventListener("click", () => selectFile(file.path).catch(showError));
+
+        const icon = document.createElement("span");
+        icon.className = "tree-icon";
+        icon.textContent = "";
+
+        const name = document.createElement("span");
+        name.className = "tree-name";
+        name.textContent = file.name;
+
+        const mark = document.createElement("span");
+        if (change) {
+          mark.className = "review-mark " + change.state;
+          mark.textContent = changeSymbol(change);
+          mark.title = `${change.kind} / ${change.state}`;
+        }
+
+        button.append(icon, name, mark);
+        parent.append(button);
+      }
+
       async function selectFile(path) {
+        state.activeView = "review";
         state.selectedPath = path;
-        renderFileList();
+        ensurePathExpanded(path);
+        renderProjectTree();
+
         const payload = await api("/api/file?path=" + encodeURIComponent(path));
+        state.currentReview = payload;
         renderDiff(payload);
       }
 
@@ -445,8 +983,7 @@
         const change = payload.change;
         nodes.currentPath.textContent = payload.path;
         nodes.currentMeta.textContent = change ? `${change.kind} / ${change.state}` : "unchanged";
-        nodes.acceptButton.disabled = !change || change.state !== "pending";
-        nodes.discardButton.disabled = !change;
+        updateActionState(change);
 
         nodes.diffShell.innerHTML = "";
         if (payload.isBinary) {
@@ -457,61 +994,486 @@
           return;
         }
 
-        const table = document.createElement("table");
-        table.className = "diff";
-        const tbody = document.createElement("tbody");
-        for (const row of payload.rows) {
-          const tr = document.createElement("tr");
-          tr.className = row.type;
-          tr.append(
-            gutter(row.oldNo),
-            codeCell(row.old, "left", row.oldNo === null),
-            gutter(row.newNo),
-            codeCell(row.new, "right", row.newNo === null)
-          );
-          tbody.append(tr);
+        renderFileReview(payload);
+      }
+
+      function renderFileReview(payload) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "file-review";
+
+        const rows = payload.rows || [];
+        const blocks = pendingBlocks(payload);
+        let rowIndex = 0;
+
+        for (const block of blocks) {
+          appendPlainRows(wrapper, rows.slice(rowIndex, block.startRow));
+          appendChangeBlock(wrapper, block, rows.slice(block.startRow, block.endRow));
+          rowIndex = block.endRow;
         }
-        table.append(tbody);
-        nodes.diffShell.append(table);
+
+        appendPlainRows(wrapper, rows.slice(rowIndex));
+        if (rows.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "Empty file.";
+          wrapper.append(empty);
+        }
+
+        nodes.diffShell.append(wrapper);
+        if (blocks.length > 0) {
+          nodes.diffShell.append(changeOverview(blocks, rows));
+        }
+        syncChangeOverview();
       }
 
-      function gutter(value) {
-        const cell = document.createElement("td");
-        cell.className = "gutter";
-        cell.textContent = value === null ? "" : String(value);
-        return cell;
+      function pendingBlocks(payload) {
+        const change = payload.change;
+        if (!change || change.state !== "pending") {
+          return [];
+        }
+        return payload.blocks || [];
       }
 
-      function codeCell(value, side, isGap) {
-        const cell = document.createElement("td");
-        cell.className = `code ${side}${isGap ? " " + side + "-gap" : ""}`;
-        cell.textContent = value || "";
-        return cell;
+      function appendPlainRows(parent, rows) {
+        for (const row of rows) {
+          appendCodeLine(parent, row.newNo || row.oldNo, "", row.new || row.old, "equal");
+        }
+      }
+
+      function appendChangeBlock(parent, block, rows) {
+        const section = document.createElement("section");
+        section.className = `change-block ${block.type}`;
+        if (state.settings.reviewLayout === "side-by-side") {
+          renderBlockSideBySide(section, rows);
+        } else if (state.settings.reviewLayout === "stacked") {
+          renderBlockStacked(section, rows);
+        } else {
+          renderBlockUnified(section, rows);
+        }
+
+        section.append(blockActions(block));
+        parent.append(section);
+      }
+
+      function renderBlockUnified(parent, rows) {
+        for (const row of rows) {
+          if ((row.type === "delete" || row.type === "replace") && row.oldNo !== null) {
+            appendCodeLine(parent, row.oldNo, "-", row.old, "delete");
+          }
+          if ((row.type === "insert" || row.type === "replace") && row.newNo !== null) {
+            appendCodeLine(parent, row.newNo, "+", row.new, "insert");
+          }
+        }
+      }
+
+      function renderBlockSideBySide(parent, rows) {
+        const compare = document.createElement("div");
+        compare.className = "block-compare side-by-side";
+        compare.append(
+          blockPane("Original", "original", blockSideRows(rows, "old")),
+          blockPane("Updated", "updated", blockSideRows(rows, "new"))
+        );
+        parent.append(compare);
+      }
+
+      function renderBlockStacked(parent, rows) {
+        const compare = document.createElement("div");
+        compare.className = "block-compare stacked";
+        compare.append(
+          blockPane("Original", "original", blockSideRows(rows, "old")),
+          blockPane("Updated", "updated", blockSideRows(rows, "new"))
+        );
+        parent.append(compare);
+      }
+
+      function blockSideRows(rows, side) {
+        return rows
+          .map((row) => {
+            const lineNo = side === "old" ? row.oldNo : row.newNo;
+            if (lineNo === null) {
+              return null;
+            }
+            return {
+              lineNo,
+              text: side === "old" ? row.old : row.new,
+              changed: row.type !== "equal",
+            };
+          })
+          .filter(Boolean);
+      }
+
+      function blockPane(title, kind, rows) {
+        const pane = document.createElement("div");
+        pane.className = `block-pane ${kind}`;
+
+        const heading = document.createElement("div");
+        heading.className = "block-pane-title";
+        heading.textContent = title;
+        pane.append(heading);
+
+        if (rows.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "block-empty";
+          empty.textContent = "No lines.";
+          pane.append(empty);
+          return pane;
+        }
+
+        for (const row of rows) {
+          appendCodeLine(pane, row.lineNo, "", row.text, row.changed ? "changed" : "equal");
+        }
+        return pane;
+      }
+
+      function appendCodeLine(parent, lineNo, prefix, text, type) {
+        const line = document.createElement("div");
+        line.className = `code-line ${type}`;
+
+        const number = document.createElement("span");
+        number.className = "gutter";
+        number.textContent = lineNo === null || lineNo === undefined ? "" : String(lineNo);
+
+        const marker = document.createElement("span");
+        marker.className = "line-prefix";
+        marker.textContent = prefix;
+
+        const code = document.createElement("span");
+        code.className = "line-code";
+        code.textContent = text || "";
+
+        line.append(number, marker, code);
+        parent.append(line);
+      }
+
+      function blockActions(block) {
+        const actions = document.createElement("div");
+        actions.className = "block-actions";
+
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "primary";
+        save.textContent = "Save block";
+        save.addEventListener("click", () => mutateBlock("/api/accept-block", block.id).catch(showError));
+
+        const rollback = document.createElement("button");
+        rollback.type = "button";
+        rollback.className = "danger";
+        rollback.textContent = "Rollback block";
+        rollback.addEventListener("click", () => mutateBlock("/api/discard-block", block.id).catch(showError));
+
+        actions.append(save, rollback);
+        return actions;
+      }
+
+      function changeOverview(blocks, rows) {
+        const rail = document.createElement("div");
+        rail.className = "change-overview";
+        const total = totalLineCount(rows);
+
+        for (const block of blocks) {
+          const segment = document.createElement("span");
+          segment.className = `overview-segment ${overviewType(block)}`;
+          const start = Math.max(1, block.newStart || block.oldStart || 1);
+          const count = Math.max(block.newCount || 0, block.oldCount || 0, 1);
+          const top = ((start - 1) / total) * 100;
+          const height = Math.max(2, (count / total) * 100);
+          segment.style.top = `${Math.min(98, top)}%`;
+          segment.style.height = `${Math.min(100 - top, height)}%`;
+          segment.title = `${block.type}: ${count} line${count === 1 ? "" : "s"}`;
+          rail.append(segment);
+        }
+
+        return rail;
+      }
+
+      function scheduleChangeOverviewSync() {
+        if (overviewSyncFrame) {
+          return;
+        }
+
+        overviewSyncFrame = window.requestAnimationFrame(() => {
+          overviewSyncFrame = 0;
+          syncChangeOverview();
+        });
+      }
+
+      function syncChangeOverview() {
+        const rail = nodes.diffShell.querySelector(".change-overview");
+        if (!rail) {
+          return;
+        }
+
+        const height = Math.max(72, nodes.diffShell.clientHeight - 32);
+        rail.style.height = `${height}px`;
+        rail.style.transform = `translate(${nodes.diffShell.scrollLeft}px, ${nodes.diffShell.scrollTop}px)`;
+      }
+
+      function overviewType(block) {
+        if (block.oldCount > 0 && block.newCount > 0) {
+          return "replace";
+        }
+        return block.newCount > 0 ? "insert" : "delete";
+      }
+
+      function totalLineCount(rows) {
+        let total = 1;
+        for (const row of rows) {
+          total = Math.max(total, row.newNo || 0, row.oldNo || 0);
+        }
+        return total;
+      }
+
+      function renderSettings() {
+        state.activeView = "settings";
+        nodes.currentPath.textContent = "Settings";
+        nodes.currentMeta.textContent = "Preferences";
+        updateActionState(null);
+        nodes.diffShell.innerHTML = "";
+
+        const page = document.createElement("section");
+        page.className = "settings-page";
+
+        const title = document.createElement("h2");
+        title.textContent = "Settings";
+
+        const themeRow = settingRow(
+          "Color theme",
+          segmentedControl(
+            [
+              { label: "Light", value: "light" },
+              { label: "Dark", value: "dark" },
+            ],
+            state.settings.theme,
+            (value) => updateSetting("theme", value)
+          )
+        );
+
+        const layoutRow = settingRow(
+          "Changed block layout",
+          segmentedControl(
+            [
+              { label: "Normal", value: "inline" },
+              { label: "Side by side", value: "side-by-side" },
+              { label: "Top/bottom", value: "stacked" },
+            ],
+            state.settings.reviewLayout,
+            (value) => updateSetting("reviewLayout", value)
+          )
+        );
+
+        const sidebarRow = settingRow(
+          "Sidebar width",
+          rangeControl(
+            state.settings.sidebarWidth,
+            18,
+            45,
+            (value) => updateSetting("sidebarWidth", value)
+          )
+        );
+
+        const actions = document.createElement("div");
+        actions.className = "settings-actions";
+        const backButton = document.createElement("button");
+        backButton.type = "button";
+        backButton.className = "primary";
+        backButton.textContent = "Back to Review";
+        backButton.addEventListener("click", () => {
+          const path = state.selectedPath || state.changes[0]?.path || state.files[0] || "";
+          if (path) {
+            selectFile(path).catch(showError);
+          } else {
+            state.activeView = "review";
+            renderEmpty();
+          }
+        });
+        actions.append(backButton);
+
+        page.append(title, themeRow, layoutRow, sidebarRow, actions);
+        nodes.diffShell.append(page);
+      }
+
+      function settingRow(label, control) {
+        const row = document.createElement("div");
+        row.className = "setting-row";
+
+        const labelNode = document.createElement("div");
+        labelNode.className = "setting-label";
+        labelNode.textContent = label;
+
+        row.append(labelNode, control);
+        return row;
+      }
+
+      function segmentedControl(options, selectedValue, onSelect) {
+        const group = document.createElement("div");
+        group.className = "segmented";
+
+        for (const option of options) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = option.value === selectedValue ? "selected" : "";
+          button.textContent = option.label;
+          button.setAttribute("aria-pressed", option.value === selectedValue ? "true" : "false");
+          button.addEventListener("click", () => onSelect(option.value));
+          group.append(button);
+        }
+
+        return group;
+      }
+
+      function rangeControl(value, min, max, onChange) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "range-control";
+
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = String(min);
+        input.max = String(max);
+        input.step = "1";
+        input.value = String(value);
+        input.addEventListener("input", () => onChange(Number(input.value)));
+
+        const label = document.createElement("span");
+        label.className = "range-value";
+        label.textContent = `${value}%`;
+
+        wrapper.append(input, label);
+        return wrapper;
+      }
+
+      function updateSetting(key, value) {
+        state.settings = { ...state.settings, [key]: value };
+        saveSettings();
+        applySettings();
+        renderSettings();
       }
 
       function renderEmpty() {
         nodes.currentPath.textContent = "No changes";
         nodes.currentMeta.textContent = "Working tree is clean.";
-        nodes.acceptButton.disabled = true;
-        nodes.discardButton.disabled = true;
+        state.currentReview = null;
+        updateActionState(null);
         nodes.diffShell.innerHTML = '<div class="empty">No changes to review.</div>';
-        renderFileList();
+        renderProjectTree();
       }
 
-      async function mutate(path, payload = {}) {
+      async function mutate(path, payload = {}, preferredPath = state.selectedPath) {
         nodes.acceptButton.disabled = true;
+        nodes.acceptNextButton.disabled = true;
         nodes.discardButton.disabled = true;
         await api(path, {
           method: "POST",
           body: JSON.stringify(payload),
         });
+        await loadStatus(preferredPath);
+      }
+
+      async function mutateBlock(path, blockId) {
+        await api(path, {
+          method: "POST",
+          body: JSON.stringify({ path: state.selectedPath, blockId }),
+        });
         await loadStatus(state.selectedPath);
       }
 
+      async function saveAndReviewNext() {
+        const nextPath = nextPendingAfter(state.selectedPath);
+        await mutate("/api/accept", { path: state.selectedPath }, nextPath);
+      }
+
+      function nextPendingAfter(path) {
+        const pendingPaths = state.changes
+          .filter((change) => change.state === "pending")
+          .map((change) => change.path);
+        if (pendingPaths.length <= 1) {
+          return "";
+        }
+
+        const currentIndex = pendingPaths.indexOf(path);
+        if (currentIndex === -1) {
+          return pendingPaths[0];
+        }
+        return pendingPaths[(currentIndex + 1) % pendingPaths.length];
+      }
+
+      function updateActionState(change) {
+        const isReview = state.activeView === "review";
+        const canSave = isReview && Boolean(change) && change.state === "pending";
+        nodes.acceptButton.disabled = !canSave;
+        nodes.acceptNextButton.disabled = !canSave;
+        nodes.discardButton.disabled = !isReview || !change;
+        nodes.settingsButton.classList.toggle("active-tool", state.activeView === "settings");
+      }
+
+      function changeSymbol(change) {
+        const symbols = {
+          added: "A",
+          copied: "C",
+          deleted: "D",
+          modified: "M",
+          renamed: "R",
+          untracked: "U",
+        };
+        return symbols[change.kind] || "M";
+      }
+
+      function ensurePathExpanded(path) {
+        const parts = String(path).split("/").filter(Boolean);
+        let currentPath = "";
+        for (let index = 0; index < parts.length - 1; index += 1) {
+          currentPath = currentPath ? `${currentPath}/${parts[index]}` : parts[index];
+          state.expandedDirs.add(currentPath);
+        }
+      }
+
+      function syncExpandedDirs(path) {
+        for (const change of state.changes) {
+          ensurePathExpanded(change.path);
+        }
+        if (path) {
+          ensurePathExpanded(path);
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const raw = window.localStorage.getItem(SETTINGS_KEY);
+          if (!raw) {
+            return { ...DEFAULT_SETTINGS };
+          }
+
+          const parsed = JSON.parse(raw);
+          const layout = ["inline", "side-by-side", "stacked"].includes(parsed.reviewLayout)
+            ? parsed.reviewLayout
+            : "inline";
+          const sidebarWidth = Number(parsed.sidebarWidth);
+          return {
+            theme: parsed.theme === "dark" ? "dark" : "light",
+            reviewLayout: layout,
+            sidebarWidth: Number.isFinite(sidebarWidth) ? Math.min(45, Math.max(18, sidebarWidth)) : 28,
+          };
+        } catch {
+          return { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function saveSettings() {
+        window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+      }
+
+      function applySettings() {
+        document.documentElement.dataset.theme = state.settings.theme;
+        document.documentElement.style.setProperty("--sidebar-width", `${state.settings.sidebarWidth}%`);
+      }
+
       nodes.refreshButton.addEventListener("click", () => loadStatus(state.selectedPath).catch(showError));
+      nodes.settingsButton.addEventListener("click", () => renderSettings());
       nodes.acceptButton.addEventListener("click", () => mutate("/api/accept", { path: state.selectedPath }).catch(showError));
+      nodes.acceptNextButton.addEventListener("click", () => saveAndReviewNext().catch(showError));
       nodes.discardButton.addEventListener("click", () => mutate("/api/discard", { path: state.selectedPath }).catch(showError));
       nodes.acceptAllButton.addEventListener("click", () => mutate("/api/accept-all").catch(showError));
+      nodes.diffShell.addEventListener("scroll", scheduleChangeOverviewSync);
+      window.addEventListener("resize", scheduleChangeOverviewSync);
       nodes.discardAllButton.addEventListener("click", () => {
         if (confirm("Rollback all changed files?")) {
           mutate("/api/discard-all").catch(showError);
@@ -520,8 +1482,8 @@
 
       function showError(error) {
         nodes.currentMeta.textContent = error.message;
-        nodes.acceptButton.disabled = !state.selectedPath;
-        nodes.discardButton.disabled = !state.selectedPath;
+        const change = state.changes.find((item) => item.path === state.selectedPath) || null;
+        updateActionState(change);
       }
 
       loadStatus().catch(showError);

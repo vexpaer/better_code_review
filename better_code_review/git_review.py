@@ -75,6 +75,19 @@ def _decode_git_path(path: str) -> str:
     return path.replace("\\", "/")
 
 
+def _unified_range_start(start: int, count: int) -> int:
+    if count == 0:
+        return start
+    return start + 1
+
+
+def _format_unified_range(start: int, count: int) -> str:
+    beginning = _unified_range_start(start, count)
+    if count == 1:
+        return str(beginning)
+    return f"{beginning},{count}"
+
+
 class GitRepo:
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -131,31 +144,51 @@ class GitRepo:
 
         return sorted(changes, key=lambda item: (item.state != "pending", item.path.lower()))
 
+    def list_project_files(self, changes: list[Change] | None = None) -> list[str]:
+        completed = self._git(
+            ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            check=True,
+        )
+        paths = {_decode_git_path(record) for record in completed.stdout.split("\0") if record}
+        review_changes = changes if changes is not None else self.list_changes()
+        for change in review_changes:
+            paths.add(change.path)
+        return sorted(paths, key=str.lower)
+
     def get_file_review(self, path: str) -> dict[str, Any]:
         clean_path = self._clean_relative_path(path)
         change = self._find_change(clean_path)
         old_path = change.old_path if change and change.old_path else clean_path
 
-        old_bytes = self._read_head_file(old_path) if self._exists_in_head(old_path) else b""
         new_bytes = self._read_worktree_file(clean_path)
+        if change and change.state == "pending":
+            old_bytes = self._read_review_base_file(old_path)
+        else:
+            old_bytes = new_bytes
 
         old_text, old_binary = self._decode_file(old_bytes)
         new_text, new_binary = self._decode_file(new_bytes)
         is_binary = old_binary or new_binary
 
-        rows = [] if is_binary else self._diff_rows(old_text, new_text)
+        diff = {"rows": [], "blocks": []} if is_binary else self._diff_text(old_text, new_text)
         return {
             "path": clean_path,
             "change": change.to_dict() if change else None,
             "oldText": "" if is_binary else old_text,
             "newText": "" if is_binary else new_text,
             "isBinary": is_binary,
-            "rows": rows,
+            "rows": diff["rows"],
+            "blocks": diff["blocks"],
         }
 
     def accept_file(self, path: str) -> None:
         clean_path = self._clean_relative_path(path)
         self._git(["add", "-A", "--", clean_path], check=True)
+
+    def accept_block(self, path: str, block_id: int) -> None:
+        clean_path = self._clean_relative_path(path)
+        patch = self._patch_for_block(clean_path, block_id)
+        self._git_apply(patch, ["--cached", "--unidiff-zero"])
 
     def discard_file(self, path: str) -> None:
         clean_path = self._clean_relative_path(path)
@@ -180,6 +213,11 @@ class GitRepo:
         self._git(["rm", "--cached", "--ignore-unmatch", "--", clean_path], check=False)
         self._git(["clean", "-f", "--", clean_path], check=True)
 
+    def discard_block(self, path: str, block_id: int) -> None:
+        clean_path = self._clean_relative_path(path)
+        patch = self._patch_for_block(clean_path, block_id)
+        self._git_apply(patch, ["--reverse", "--unidiff-zero"])
+
     def accept_all(self) -> None:
         self._git(["add", "-A"], check=True)
 
@@ -191,6 +229,7 @@ class GitRepo:
         changes = self.list_changes()
         return {
             "repo": str(self.root),
+            "files": self.list_project_files(changes),
             "changes": [change.to_dict() for change in changes],
             "pendingCount": sum(1 for change in changes if change.state == "pending"),
             "acceptedCount": sum(1 for change in changes if change.state == "accepted"),
@@ -212,6 +251,20 @@ class GitRepo:
             stderr=subprocess.PIPE,
         )
         return completed
+
+    def _git_apply(self, patch: str, args: list[str]) -> None:
+        completed = subprocess.run(
+            ["git", "-C", str(self.root), "apply", *args, "-"],
+            input=patch,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if completed.returncode != 0:
+            message = completed.stderr.strip() or completed.stdout.strip()
+            raise GitError(message or "git apply failed")
 
     def _clean_relative_path(self, path: str) -> str:
         if not path:
@@ -236,11 +289,27 @@ class GitRepo:
     def _exists_in_head(self, path: str) -> bool:
         return self._git(["cat-file", "-e", f"HEAD:{path}"], check=False).returncode == 0
 
+    def _exists_in_index(self, path: str) -> bool:
+        return self._git(["cat-file", "-e", f":{path}"], check=False).returncode == 0
+
     def _read_head_file(self, path: str) -> bytes:
         completed = self._git_bytes(["show", f"HEAD:{path}"])
         if completed.returncode != 0:
             return b""
         return completed.stdout
+
+    def _read_index_file(self, path: str) -> bytes:
+        completed = self._git_bytes(["show", f":{path}"])
+        if completed.returncode != 0:
+            return b""
+        return completed.stdout
+
+    def _read_review_base_file(self, path: str) -> bytes:
+        if self._exists_in_index(path):
+            return self._read_index_file(path)
+        if self._exists_in_head(path):
+            return self._read_head_file(path)
+        return b""
 
     def _read_worktree_file(self, path: str) -> bytes:
         target = (self.root / path).resolve()
@@ -265,12 +334,38 @@ class GitRepo:
                 continue
         return data.decode("utf-8", errors="replace"), False
 
+    def _patch_for_block(self, path: str, block_id: int) -> str:
+        change = self._find_change(path)
+        old_path = change.old_path if change and change.old_path else path
+        old_bytes = self._read_review_base_file(old_path)
+        new_bytes = self._read_worktree_file(path)
+        old_text, old_binary = self._decode_file(old_bytes)
+        new_text, new_binary = self._decode_file(new_bytes)
+        if old_binary or new_binary:
+            raise GitError("Cannot apply a single block operation to a binary file")
+
+        diff = self._diff_text(old_text, new_text)
+        block = next((item for item in diff["blocks"] if item["id"] == block_id), None)
+        if block is None:
+            raise GitError(f"Diff block not found: {block_id}")
+        return self._build_block_patch(
+            path,
+            block,
+            base_exists=self._exists_in_index(old_path) or self._exists_in_head(old_path),
+            worktree_exists=(self.root / path).exists(),
+        )
+
+    @classmethod
+    def _diff_rows(cls, old_text: str, new_text: str) -> list[dict[str, int | str | None]]:
+        return cls._diff_text(old_text, new_text)["rows"]
+
     @staticmethod
-    def _diff_rows(old_text: str, new_text: str) -> list[dict[str, int | str | None]]:
+    def _diff_text(old_text: str, new_text: str) -> dict[str, list[dict[str, Any]]]:
         old_lines = old_text.splitlines()
         new_lines = new_text.splitlines()
         matcher = difflib.SequenceMatcher(None, old_lines, new_lines)
         rows: list[dict[str, int | str | None]] = []
+        blocks: list[dict[str, Any]] = []
 
         for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
             old_chunk = old_lines[old_start:old_end]
@@ -288,6 +383,7 @@ class GitRepo:
                     )
                 continue
 
+            block_start = len(rows)
             max_length = max(len(old_chunk), len(new_chunk))
             for offset in range(max_length):
                 has_old = offset < len(old_chunk)
@@ -302,7 +398,52 @@ class GitRepo:
                         "new": new_chunk[offset] if has_new else "",
                     }
                 )
-        return rows
+            blocks.append(
+                {
+                    "id": len(blocks),
+                    "type": tag,
+                    "oldIndex": old_start,
+                    "newIndex": new_start,
+                    "oldStart": _unified_range_start(old_start, len(old_chunk)),
+                    "newStart": _unified_range_start(new_start, len(new_chunk)),
+                    "oldCount": len(old_chunk),
+                    "newCount": len(new_chunk),
+                    "startRow": block_start,
+                    "endRow": len(rows),
+                    "oldLines": old_chunk,
+                    "newLines": new_chunk,
+                }
+            )
+        return {"rows": rows, "blocks": blocks}
+
+    @staticmethod
+    def _build_block_patch(
+        path: str,
+        block: dict[str, Any],
+        *,
+        base_exists: bool,
+        worktree_exists: bool,
+    ) -> str:
+        old_path = f"a/{path}"
+        new_path = f"b/{path}"
+        lines = [f"diff --git {old_path} {new_path}"]
+        if not base_exists:
+            lines.append("new file mode 100644")
+            lines.append("--- /dev/null")
+        else:
+            lines.append(f"--- {old_path}")
+
+        if base_exists and not worktree_exists:
+            lines.append("+++ /dev/null")
+        else:
+            lines.append(f"+++ {new_path}")
+
+        old_range = _format_unified_range(int(block["oldIndex"]), int(block["oldCount"]))
+        new_range = _format_unified_range(int(block["newIndex"]), int(block["newCount"]))
+        lines.append(f"@@ -{old_range} +{new_range} @@")
+        lines.extend(f"-{line}" for line in block["oldLines"])
+        lines.extend(f"+{line}" for line in block["newLines"])
+        return "\n".join(lines) + "\n"
 
     @staticmethod
     def _kind_for_status(xy: str) -> str:

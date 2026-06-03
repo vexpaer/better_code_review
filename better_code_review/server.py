@@ -34,7 +34,7 @@ class ReviewRequestHandler(BaseHTTPRequestHandler):
                 path = query.get("path", [""])[0]
                 self._send_json(self.server.repo.get_file_review(path))
                 return
-        except GitError as exc:
+        except (GitError, TypeError, ValueError) as exc:
             self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
             return
 
@@ -48,9 +48,19 @@ class ReviewRequestHandler(BaseHTTPRequestHandler):
                 self.server.repo.accept_file(str(payload.get("path", "")))
                 self._send_json(self.server.repo.status_payload())
                 return
+            if parsed.path == "/api/accept-block":
+                payload = self._read_json()
+                self.server.repo.accept_block(str(payload.get("path", "")), int(payload.get("blockId", -1)))
+                self._send_json(self.server.repo.status_payload())
+                return
             if parsed.path == "/api/discard":
                 payload = self._read_json()
                 self.server.repo.discard_file(str(payload.get("path", "")))
+                self._send_json(self.server.repo.status_payload())
+                return
+            if parsed.path == "/api/discard-block":
+                payload = self._read_json()
+                self.server.repo.discard_block(str(payload.get("path", "")), int(payload.get("blockId", -1)))
                 self._send_json(self.server.repo.status_payload())
                 return
             if parsed.path == "/api/accept-all":
@@ -61,7 +71,7 @@ class ReviewRequestHandler(BaseHTTPRequestHandler):
                 self.server.repo.discard_all()
                 self._send_json(self.server.repo.status_payload())
                 return
-        except GitError as exc:
+        except (GitError, TypeError, ValueError) as exc:
             self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
             return
 
